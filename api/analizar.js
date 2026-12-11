@@ -1,4 +1,4 @@
-const MODELO = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODELO = "gemini-3.5-flash-lite";
 const PROMPT = 'Identifica los alimentos de la foto y estima el peso de cada porción. Responde solo JSON: {"alimentos":[{"nombre":"en español","gramos":número,"kcal_por_100g":número}],"nota":"una frase sobre la incertidumbre"}. Si no hay comida, devuelve "alimentos":[] y explícalo en "nota".';
 
 export async function POST(request) {
