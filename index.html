@@ -70,6 +70,11 @@ details,li{background:rgba(255,255,255,.85)}
 .foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .peso{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:1.25rem 0;font-weight:800;font-size:1.2rem}
 .peso input{width:7rem;font-size:2rem!important;font-weight:800;text-align:center;padding:.25rem}
+#abrirchat{position:fixed;left:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:9}
+#chat{position:fixed;inset:0;z-index:16;overflow:auto;background:var(--img) center top/cover;padding:calc(1rem + env(safe-area-inset-top,0px)) .75rem 5rem}
+#texto{width:100%;padding:.6rem}
+.msg{padding:.6rem .8rem;border:2px solid var(--ink);border-radius:16px;background:#fff;margin:.5rem 2rem .5rem 0;white-space:pre-wrap}
+.msg.yo{background:var(--acc);color:var(--on);margin:.5rem 0 .5rem 2rem}
 </style>
 </head>
 <body>
@@ -121,6 +126,17 @@ details,li{background:rgba(255,255,255,.85)}
 <button id="borrar" type="button">Borrar historial</button>
 <p><button id="todo" class="btn" type="button">Borrar todos mis datos</button></p>
 </main>
+<button id="abrirchat" type="button">💬 Consejos</button>
+<div id="chat" hidden>
+<div class="hoja">
+<button id="cerrarchat" type="button">‹ Volver</button>
+<h2>Fitness y comida</h2>
+<p>Consejos generales de una IA, no médicos. Lo que escribas se envía a Google.</p>
+<div id="msgs" role="log"></div>
+<p><input id="texto" maxlength="400" placeholder="Escribe tu pregunta" aria-label="Tu pregunta"></p>
+<button id="enviar" class="btn" type="button">Enviar</button>
+</div>
+</div>
 <button id="son" type="button" aria-label="Activar o silenciar música">🔊</button>
 <audio id="musica"></audio>
 <div id="ficha" hidden>
@@ -348,6 +364,30 @@ document.getElementById("pf").addEventListener("change",e=>{
   const f=e.target.files[0],img=document.getElementById("fimg");
   if(f){img.src=URL.createObjectURL(f);img.hidden=false}
 });
+</script>
+<script>
+(()=>{
+const e=id=>document.getElementById(id),chat=[];
+const burbuja=(t,yo)=>{const p=document.createElement("p");p.className=yo?"msg yo":"msg";p.textContent=t;e("msgs").append(p);p.scrollIntoView({block:"nearest"});return p};
+e("abrirchat").onclick=()=>{e("chat").hidden=false};
+e("cerrarchat").onclick=()=>{e("chat").hidden=true};
+async function enviar(){
+  const t=e("texto").value.trim();
+  if(!t||e("enviar").disabled)return;
+  e("texto").value="";e("enviar").disabled=true;
+  burbuja(t,true);chat.push({usuario:t});
+  const p=burbuja("Pensando…");
+  try{
+    const r=await fetch("/api/analizar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error);
+    p.textContent=d.comentario;chat.push({asistente:d.comentario});
+  }catch(err){chat.pop();p.textContent="No pude responder: "+err.message}
+  e("enviar").disabled=false;
+}
+e("enviar").onclick=enviar;
+e("texto").onkeydown=ev=>{if(ev.key==="Enter")enviar()};
+})();
 </script>
 </body>
 </html>
