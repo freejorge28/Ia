@@ -59,6 +59,17 @@ li{border:2px solid var(--ink)}
 .meme{width:46%;margin:1rem 0;padding:6px 6px 2px;background:#fff;border:2px solid var(--ink);transform:rotate(-3deg);font-weight:600;font-size:.85rem;text-align:center}
 .meme img{display:block;margin:0;width:100%;border-radius:0;max-height:none}
 .meme.der{float:right;width:38%;margin:0 0 .5rem .75rem;transform:rotate(4deg)}
+main{background:rgba(255,250,240,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);margin-top:55vh}
+details,li{background:rgba(255,255,255,.85)}
+#ficha{background:var(--img) center top/cover;padding:calc(1rem + env(safe-area-inset-top,0px)) .75rem 5rem}
+.hoja{max-width:26rem;margin:12vh auto 0;padding:1.25rem;background:rgba(255,250,240,.9);border:3px solid var(--ink);border-radius:28px;box-shadow:6px 6px 0 var(--ink)}
+.eti{margin:1rem 0 0;font-weight:600}
+#ftitulo{font-size:2.4rem;margin:0 0 1rem}
+.foto{display:block;position:relative;text-align:center;padding:1rem;background:#fff;border:3px dashed var(--acc);border-radius:20px;font-weight:600;cursor:pointer}
+.foto img{margin:0 0 .75rem;max-height:16rem}
+.foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.peso{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:1.25rem 0;font-weight:800;font-size:1.2rem}
+.peso input{width:7rem;font-size:2rem!important;font-weight:800;text-align:center;padding:.25rem}
 </style>
 </head>
 <body>
@@ -113,13 +124,19 @@ li{border:2px solid var(--ink)}
 <button id="son" type="button" aria-label="Activar o silenciar música">🔊</button>
 <audio id="musica"></audio>
 <div id="ficha" hidden>
+<div class="hoja">
 <button id="volver" type="button">‹ Volver</button>
+<p class="eti">Mi registro del día</p>
 <h2 id="ftitulo"></h2>
-<p><label>Peso <input id="pw" type="number" inputmode="decimal"> kg</label></p>
-<p><label>Foto <input id="pf" type="file" accept="image/*"></label></p>
+<label class="foto">
 <img id="fimg" alt="Foto de ese día" hidden>
+<span>📸 Toca para poner o cambiar tu foto</span>
+<input id="pf" type="file" accept="image/*">
+</label>
+<label class="peso">Peso <input id="pw" type="number" inputmode="decimal" placeholder="0.0"> kg</label>
 <button id="guardar" class="btn" type="button">Guardar día</button>
 <p id="dmsg" role="status"></p>
+</div>
 </div>
 <div id="alarma" role="alertdialog" aria-labelledby="aviso" hidden><p id="aviso"></p><button id="cerrar" class="btn" type="button">Entendido</button></div>
 <script>
@@ -325,6 +342,12 @@ document.getElementById("todo").onclick=()=>{
   ["dia","hist","plan","prog"].forEach(k=>localStorage.removeItem(k));
   location.reload();
 };
+</script>
+<script>
+document.getElementById("pf").addEventListener("change",e=>{
+  const f=e.target.files[0],img=document.getElementById("fimg");
+  if(f){img.src=URL.createObjectURL(f);img.hidden=false}
+});
 </script>
 </body>
 </html>
