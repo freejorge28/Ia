@@ -1,31 +1,41 @@
 const MODELO = "gemini-3.5-flash-lite";
 const PROMPT = 'Identifica los alimentos de la foto y estima el peso de cada porción. Responde solo JSON: {"alimentos":[{"nombre":"en español","gramos":número,"kcal_por_100g":número}],"nota":"una frase sobre la incertidumbre"}. Si no hay comida, devuelve "alimentos":[] y explícalo en "nota".';
 
+const PROGRESO = 'Compara la primera foto (inicio) con la segunda (actual) del rostro de la misma persona. Sé sincero y amable, en español y en máximo 4 frases. Di si se aprecia algún cambio relacionado con el peso o si no se nota. Si la luz, el ángulo o la distancia impiden comparar, dilo y no inventes mejoras. No puntúes el atractivo ni critiques rasgos. Si parece menor de edad o el peso baja a un ritmo preocupante, no lo celebres y recomienda un profesional. Responde solo JSON: {"comentario":"texto"}.';
+
+async function preguntar(parts) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } })
+  });
+  const data = await r.json();
+  if (!r.ok) {
+    console.error(data);
+    throw new Error("El servicio de IA respondió " + r.status);
+  }
+  return JSON.parse(data.candidates[0].content.parts.map(p => p.text || "").join(""));
+}
+
+const foto64 = data => ({ inline_data: { mime_type: "image/jpeg", data } });
+
 export async function POST(request) {
-  const foto = Buffer.from(await request.arrayBuffer());
-  if (!foto.length || foto.length > 4_000_000) {
+  const cuerpo = Buffer.from(await request.arrayBuffer());
+  if (!cuerpo.length || cuerpo.length > 4_000_000) {
     return Response.json({ error: "Foto vacía o demasiado grande" }, { status: 400 });
   }
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [
-          { text: PROMPT },
-          { inline_data: { mime_type: "image/jpeg", data: foto.toString("base64") } }
-        ] }],
-        generationConfig: { responseMimeType: "application/json" }
-      })
-    });
-    const data = await r.json();
-    if (!r.ok) {
-      console.error(data);
-      return Response.json({ error: "El servicio de IA respondió " + r.status }, { status: 502 });
+    if (request.headers.get("content-type") === "application/json") {
+      const { antes, despues, meta } = JSON.parse(cuerpo.toString());
+      return Response.json(await preguntar([
+        { text: `${PROGRESO} Inicio: ${antes.d}, ${Number(antes.w)} kg. Actual: ${despues.d}, ${Number(despues.w)} kg. Peso meta: ${Number(meta) || "sin definir"}.` },
+        foto64(antes.img.split(",")[1]),
+        foto64(despues.img.split(",")[1])
+      ]));
     }
-    return Response.json(JSON.parse(data.candidates[0].content.parts.map(p => p.text || "").join("")));
+    return Response.json(await preguntar([{ text: PROMPT }, foto64(cuerpo.toString("base64"))]));
   } catch (e) {
     console.error(e);
-    return Response.json({ error: "No se pudo leer la respuesta de la IA" }, { status: 502 });
+    return Response.json({ error: "La IA no pudo responder" }, { status: 502 });
   }
 }
