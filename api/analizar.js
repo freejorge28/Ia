@@ -16,7 +16,17 @@ async function preguntar(parts) {
     console.error(data);
     throw new Error("El servicio de IA respondió " + r.status);
   }
-  return JSON.parse(data.candidates[0].content.parts.map(p => p.text || "").join(""));
+  const texto = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+  if (!texto) throw new Error("La IA no dio respuesta; prueba con otra pregunta");
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return { comentario: texto };
+  }
+}
+
+export function GET() {
+  return Response.json({ version: "con chat", clave: Boolean(process.env.GEMINI_API_KEY), modelo: MODELO });
 }
 
 const foto64 = data => ({ inline_data: { mime_type: "image/jpeg", data } });
@@ -41,6 +51,6 @@ export async function POST(request) {
     return Response.json(await preguntar([{ text: PROMPT }, foto64(cuerpo.toString("base64"))]));
   } catch (e) {
     console.error(e);
-    return Response.json({ error: "La IA no pudo responder" }, { status: 502 });
+    return Response.json({ error: e.message || "La IA no pudo responder" }, { status: 502 });
   }
 }
